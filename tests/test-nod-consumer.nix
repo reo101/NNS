@@ -40,6 +40,9 @@ let
     ] ++ extraModules;
   };
   consumer = evaluate [ ];
+  consumerAgent = evaluate [{ nns.sshAgentSocket = "/socket path/ssh.sock"; }];
+  agentLoginActivation = pkgs.writeText "nns-test-agent-login" consumerAgent.config.build.activation.installLoginInner;
+  defaultLoginActivation = pkgs.writeText "nns-test-default-login" consumer.config.build.activation.installLoginInner;
   consumerHome = evaluate [{
     home-manager = lib.mkForce {
       config.home.activationPackage = "/nix/store/test-home-manager";
@@ -75,6 +78,8 @@ let
   }).config true)).success;
 in
 assert command.drvPath != "";
+assert consumer.config.nns.sshAgentSocket == null;
+assert consumerAgent.config.nns.sshAgentSocket == "/socket path/ssh.sock";
 assert !(consumer.options.nns ? systemManaged);
 assert !(consumer.options.nns ? services);
 assert !(consumer.options.nns ? nix);
@@ -92,11 +97,17 @@ assert !(rejects { });
 assert rejects { nns.systemManaged = true; };
 assert rejects { nns.services.enable = true; };
 assert rejects { nns.nix.settings.max-jobs = 1; };
+assert rejects { nns.sshAgentSocket = "relative/socket"; };
+assert rejects { nns.sshAgentSocket = "/socket\ninvalid"; };
 pkgs.runCommand "check-nns-nod-consumer" {
   nativeBuildInputs = [ pkgs.bash pkgs.coreutils ];
 } ''
   export HOME="$TMPDIR/home" DRY_RUN_CMD= VERBOSE_ARG=
   mkdir -p "$HOME/.termux"
+  agent_login=$(grep -o '/nix/store/[a-z0-9]*-nns-login-inner' ${agentLoginActivation} | head -n 1)
+  default_login=$(grep -o '/nix/store/[a-z0-9]*-nns-login-inner' ${defaultLoginActivation} | head -n 1)
+  grep -Fq "export SSH_AUTH_SOCK='/socket path/ssh.sock'" "$agent_login"
+  ! grep -q 'export SSH_AUTH_SOCK=' "$default_login"
   target="$HOME/.termux/termux.properties"
   stored="$HOME/.termux/nns-termux.properties"
 

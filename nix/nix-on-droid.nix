@@ -42,6 +42,10 @@ let
     # Use the NNS Bionic resolver and terminal shim for every login session.
     export LD_PRELOAD=/data/nix/lib/libnns-dns.so
 
+    ${lib.optionalString (cfg.sshAgentSocket != null) ''
+      export SSH_AUTH_SOCK=${lib.escapeShellArg cfg.sshAgentSocket}
+    ''}
+
     if [ "$#" -gt 0 ]; then
       exec "$@"
     fi
@@ -263,6 +267,16 @@ in
         type = types.str;
         default = "/data/nix/bin/nix-enter";
         description = "Path to the static NNS launcher outside the store namespace.";
+      };
+      sshAgentSocket = mkOption {
+        type = types.nullOr (types.addCheck types.str (path:
+          lib.hasPrefix "/" path && !(lib.hasInfix "\n" path) && !(lib.hasInfix "\r" path)
+        ));
+        default = null;
+        description = ''
+          Path to the NNS okc-ssh-agent Unix socket. When set, login sessions
+          export it as SSH_AUTH_SOCK.
+        '';
       };
     };
 

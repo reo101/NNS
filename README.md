@@ -94,6 +94,7 @@ shell does not start a second Emacs server.
 
 - [docs/nns-systems.md](docs/nns-systems.md): system generations, consumers, and deploy-rs
 - [docs/build-isolation.md](docs/build-isolation.md): current build risks and deferred designs
+- [docs/android-fs-access.md](docs/android-fs-access.md): Android userdata encryption, the AVF virtiofs path, and the mainline slot B constraints
 - [benchmarks/storage-backends](benchmarks/storage-backends/README.md): measured Btrfs backing cost and durability, and why directory mode remains
 - [integrations/rom/nfc](integrations/rom/nfc/README.md): NFC listen identity limits and the listen identity probe
 

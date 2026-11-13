@@ -147,20 +147,25 @@ let
   # (per-user profiles under the root-owned profiles dir) does not fit an
   # NNS store, where apps cannot create per-user directories.
   installPackagesStep = /* bash */ ''
-    if [[ -e "''${HOME}/.nix-profile/manifest.json" ]]; then
-      nix_previous="$(command -v nix)"
-
-      nix profile --profile "''${HOME}/.nix-profile" list \
-        | grep 'nix-on-droid-path$' \
-        | cut -d ' ' -f 4 \
-        | xargs -t $DRY_RUN_CMD nix profile --profile "''${HOME}/.nix-profile" remove $VERBOSE_ARG
-
-      $DRY_RUN_CMD $nix_previous profile --profile "''${HOME}/.nix-profile" install ${config.environment.path}
-
-      unset nix_previous
+    profile="$HOME/.nix-profile"
+    if [[ -e "$profile/manifest.json" ]]; then
+      # Use the immutable client in the candidate closure. Removing the old
+      # environment can remove the nix executable from the active profile.
+      nix_command=${lib.escapeShellArg "${config.nix.package}/bin/nix"}
+      managed_entries="$("$nix_command" profile list --profile "$profile" --json \
+        | ${pkgs.jq}/bin/jq -r '.elements | to_entries[]
+            | select(any(.value.storePaths[]; endswith("-nix-on-droid-path")))
+            | .key | tostring')"
+      if [[ -n "$managed_entries" ]]; then
+        mapfile -t profile_entries <<< "$managed_entries"
+        $DRY_RUN_CMD "$nix_command" profile remove --profile "$profile" $VERBOSE_ARG -- "''${profile_entries[@]}"
+      fi
+      $DRY_RUN_CMD "$nix_command" profile install --profile "$profile" ${config.environment.path}
+      unset nix_command managed_entries profile_entries
     else
-      $DRY_RUN_CMD nix-env --profile "''${HOME}/.nix-profile" --install ${config.environment.path}
+      $DRY_RUN_CMD ${config.nix.package}/bin/nix-env --profile "$profile" --install ${config.environment.path}
     fi
+    unset profile
   '';
 
   # From NoD's terminal.nix: the generated colors.properties, when the user
@@ -323,8 +328,10 @@ in
         '';
       } // lib.optionalAttrs (config.home-manager.config != null && config.home-manager.useUserPackages) {
         setPriorityHomeManagerPath = /* bash */ ''
-          if nix-env -q | grep '^home-manager-path$'; then
-            $DRY_RUN_CMD nix-env $VERBOSE_ARG --set-flag priority 120 home-manager-path
+          if [[ ! -e "$HOME/.nix-profile/manifest.json" ]]; then
+            if ${config.nix.package}/bin/nix-env --profile "$HOME/.nix-profile" -q | grep '^home-manager-path$'; then
+              $DRY_RUN_CMD ${config.nix.package}/bin/nix-env --profile "$HOME/.nix-profile" $VERBOSE_ARG --set-flag priority 120 home-manager-path
+            fi
           fi
         '';
       });

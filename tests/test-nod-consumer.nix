@@ -39,6 +39,27 @@ let
       }
     ] ++ extraModules;
   };
+  profileNix = pkgs.symlinkJoin {
+    name = "nns-test-profile-nix";
+    paths = map (name: pkgs.writeShellScriptBin name ''
+      exec ${pkgs.python3}/bin/python3 ${./test-nod-profile-activation.py} ${name} "$@"
+    '') [ "nix" "nix-env" ];
+  };
+  profileConsumer = evaluate [{
+    nix.package = lib.mkForce profileNix;
+    home-manager = lib.mkForce {
+      config.home.activationPackage = "/nix/store/test-home-manager";
+      useUserPackages = true;
+      backupFileExtension = null;
+    };
+  }];
+  profileStep = name: text: pkgs.writeShellScript name ''
+    set -euo pipefail
+    export PATH=${profileNix}/bin:$PATH
+    ${text}
+  '';
+  profileInstallation = profileStep "nns-test-profile-install" profileConsumer.config.build.activation.installPackages;
+  profilePriority = profileStep "nns-test-profile-priority" profileConsumer.config.build.activationBefore.setPriorityHomeManagerPath;
   consumer = evaluate [ ];
   consumerAgent = evaluate [{ nns.sshAgentSocket = "/socket path/ssh.sock"; }];
   agentLoginActivation = pkgs.writeText "nns-test-agent-login" consumerAgent.config.build.activation.installLoginInner;
@@ -100,7 +121,7 @@ assert rejects { nns.nix.settings.max-jobs = 1; };
 assert rejects { nns.sshAgentSocket = "relative/socket"; };
 assert rejects { nns.sshAgentSocket = "/socket\ninvalid"; };
 pkgs.runCommand "check-nns-nod-consumer" {
-  nativeBuildInputs = [ pkgs.bash pkgs.coreutils ];
+  nativeBuildInputs = [ pkgs.bash pkgs.coreutils pkgs.python3 ];
 } ''
   export HOME="$TMPDIR/home" DRY_RUN_CMD= VERBOSE_ARG=
   mkdir -p "$HOME/.termux"
@@ -155,5 +176,6 @@ pkgs.runCommand "check-nns-nod-consumer" {
   test ! -e "$target" && test ! -L "$target"
   test ! -e "$stored" && test ! -L "$stored"
   grep -qx 'unmanaged=true' "$target.bak"
+  python3 ${./test-nod-profile-activation.py} ${profileInstallation} ${profilePriority}
   touch "$out"
 ''

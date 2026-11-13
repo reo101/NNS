@@ -62,6 +62,9 @@ let
   profilePriority = profileStep "nns-test-profile-priority" profileConsumer.config.build.activationBefore.setPriorityHomeManagerPath;
   consumer = evaluate [ ];
   consumerAgent = evaluate [{ nns.sshAgentSocket = "/socket path/ssh.sock"; }];
+  consumerGpg = evaluate [{ nns.okcGpgPackage = pkgs.hello; }];
+  gpgWrapper = lib.findFirst (package: (package.pname or package.name or "") == "okc-gpg") null
+    consumerGpg.config.environment.packages;
   agentLoginActivation = pkgs.writeText "nns-test-agent-login" consumerAgent.config.build.activation.installLoginInner;
   defaultLoginActivation = pkgs.writeText "nns-test-default-login" consumer.config.build.activation.installLoginInner;
   consumerHome = evaluate [{
@@ -102,6 +105,9 @@ assert command.drvPath != "";
 assert consumer.config.nns.sshAgentSocket == null;
 assert consumerAgent.config.nns.sshAgentSocket == "/socket path/ssh.sock";
 assert !(consumer.options.nns ? systemManaged);
+assert lib.hasInfix "AM=/system/bin/am" gpgWrapper.text;
+assert lib.hasInfix "${builtins.unsafeDiscardStringContext "${pkgs.hello}"}/bin/okc-gpg" gpgWrapper.text;
+assert !(lib.any (package: (package.pname or package.name or "") == "okc-gpg") consumer.config.environment.packages);
 assert !(consumer.options.nns ? services);
 assert !(consumer.options.nns ? nix);
 assert !(consumer.config.build.activation ? syncNixSettings);
@@ -120,6 +126,7 @@ assert rejects { nns.services.enable = true; };
 assert rejects { nns.nix.settings.max-jobs = 1; };
 assert rejects { nns.sshAgentSocket = "relative/socket"; };
 assert rejects { nns.sshAgentSocket = "/socket\ninvalid"; };
+assert rejects { nns.okcGpgPackage = "not-a-package"; };
 pkgs.runCommand "check-nns-nod-consumer" {
   nativeBuildInputs = [ pkgs.bash pkgs.coreutils pkgs.python3 ];
 } ''

@@ -260,7 +260,11 @@ in
                 'PROFILE_DIRECTORY="/nix/var/nix/profiles/nix-on-droid"' \
                 ${lib.escapeShellArg "PROFILE_DIRECTORY=${lib.escapeShellArg generationProfile}"}
             '';
-          }) else package) packages;
+          }) else package) packages
+        ++ lib.optional (cfg.okcGpgPackage != null) (pkgs.writeShellScriptBin "okc-gpg" ''
+          export AM=/system/bin/am
+          exec ${cfg.okcGpgPackage}/bin/okc-gpg "$@"
+        '');
     };
 
     nns = {
@@ -281,6 +285,14 @@ in
         description = ''
           Path to the NNS okc-ssh-agent Unix socket. When set, login sessions
           export it as SSH_AUTH_SOCK.
+        '';
+      };
+      okcGpgPackage = mkOption {
+        type = types.nullOr types.package;
+        default = null;
+        description = ''
+          OpenKeychain GPG client to add to the app environment as okc-gpg.
+          The wrapper sets AM=/system/bin/am for the broadcast transport.
         '';
       };
     };

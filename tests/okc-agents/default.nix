@@ -106,9 +106,10 @@ assert rejects {
     profile = pkgs.lib.mkForce "okc-consumer";
   };
 };
-pkgs.runCommand "check-okc-agents" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+pkgs.runCommand "check-okc-agents" { nativeBuildInputs = [ pkgs.python3 pkgs.socat ]; } ''
   test -x ${generation}/services/okc-ssh-agent-consumer/run
   test -x ${generation}/services/okc-broadcast-consumer/run
+  grep -Fq '/bin/socat -t 10 ' ${builtins.head system.config.system.services.okc-broadcast-consumer.process.argv}
   test ! -e ${generation}/services/okc-ssh-agent-consumer/oneshot
   test ! -e ${generation}/services/okc-broadcast-consumer/oneshot
   test -x ${generation}/profiles/okc-consumer/bin/okc-gpg

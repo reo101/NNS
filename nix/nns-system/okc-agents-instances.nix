@@ -117,7 +117,8 @@ let
       [ ! -L "$directory" ] || fail 'socket directory is a symlink'
       [ "$(${pkgs.coreutils}/bin/stat -c %u:%g "$directory")" = 0:0 ] || fail 'socket directory is not root-owned'
       [ "$(${pkgs.coreutils}/bin/stat -c %a "$directory")" = 711 ] || fail 'socket directory must have mode 0711'
-      exec ${pkgs.socat}/bin/socat UNIX-LISTEN:"$socket",fork,mode=0666,unlink-early EXEC:${broadcastHelper}
+      # Keep the reply open after the client finishes sending its request.
+      exec ${pkgs.socat}/bin/socat -t 10 UNIX-LISTEN:"$socket",fork,mode=0666,unlink-early EXEC:${broadcastHelper}
     '';
 
   amShimFor =

@@ -8,9 +8,11 @@ Android or root privileges.
 import base64
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 helper = Path(sys.argv[1])
 shim = Path(sys.argv[2])
@@ -146,7 +148,40 @@ def main():
         assert result.returncode != 0
         assert "rejected argument" in result.stderr, result.stderr
 
-    print("Broadcast helper and shim translation tests passed")
+        # Exercise real socket half-close, not only argument translation.
+        # The default 0.5-second drain loses a delayed Android reply.
+        am.write_text(
+            "#!/bin/sh\n"
+            'printf "Broadcasting: Intent\n"\n'
+            "sleep 1\n"
+            'printf "Broadcast completed: result=0\n"\n'
+        )
+        listener = subprocess.Popen(
+            [
+                "socat", "-t", "10", f"UNIX-LISTEN:{socket},fork",
+                f"EXEC:bash {helper}",
+            ],
+            env={**os.environ, **helper_environment},
+            stderr=subprocess.PIPE,
+        )
+        try:
+            deadline = time.monotonic() + 5
+            while not Path(socket).exists():
+                assert listener.poll() is None
+                assert time.monotonic() < deadline
+                time.sleep(0.02)
+            result = run(
+                shim,
+                ["broadcast", "-n", GPG, "--ei", "port", "4444"],
+                stdin="",
+                environment={**shim_environment, "OKC_SOCAT": shutil.which("socat")},
+            )
+            assert result.returncode == 0, (result.stdout, result.stderr)
+        finally:
+            listener.terminate()
+            listener.wait(timeout=5)
+
+    print("Broadcast translation and delayed socket response tests passed")
 
 
 main()

@@ -44,7 +44,8 @@ for argument in "${arguments[@]}"; do
   payload+=" $(printf '%s' "$argument" | "$base64" -w0)"
 done
 
-response=$(printf '%s\n' "$payload" | "$socat" - "UNIX-CONNECT:$socket") \
+# Android can take longer than socat's default 0.5-second EOF drain.
+response=$(printf '%s\n' "$payload" | "$socat" -t 10 - "UNIX-CONNECT:$socket") \
   || fail 'could not reach the broadcast helper'
 
 case "$response" in

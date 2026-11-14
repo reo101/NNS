@@ -48,6 +48,10 @@ let
     ).success;
 in
 assert system.config.system.services.okc-ssh-agent.nns.startAt == "unlock";
+assert system.config.system.services.okc-broadcast.nns.startAt == "unlock";
+assert
+  system.config.services.okcAgents.broadcastSocket
+  == "/nns-test/home/.okc/broadcast.sock";
 assert
   system.config.environment.profiles.development.variables.SSH_AUTH_SOCK
   == "/nns-test/home/.okc/ssh-agent.sock";
@@ -61,11 +65,20 @@ assert builtins.all (path: rejects { services.okcAgents.socketPath = pkgs.lib.mk
   "/elsewhere/.okc/socket"
 ];
 assert rejects { services.okcAgents.consumerAccount = pkgs.lib.mkForce "absent"; };
+assert builtins.all (path: rejects { services.okcAgents.broadcastSocket = pkgs.lib.mkForce path; }) [
+  "relative/broadcast.sock"
+  "/nns-test/home/.okc/../broadcast.sock"
+  "/nns-test/home/broadcast.sock"
+  "/nns-test/home/.okc/broadcast.sock\n"
+];
 pkgs.runCommand "check-okc-agents" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   test -x ${generation}/services/okc-ssh-agent/run
+  test -x ${generation}/services/okc-broadcast/run
   test ! -e ${generation}/services/okc-ssh-agent/oneshot
+  test ! -e ${generation}/services/okc-broadcast/oneshot
   test -x ${generation}/profiles/development/bin/okc-gpg
   grep -q 'SSH_AUTH_SOCK' ${generation}/profiles/development/etc/nns/environment
   python3 ${./test-service.py} ${wrapper} ${pkgs.lib.optionalString (cliPackage != null) "real"}
+  python3 ${../test-okc-broadcast.py} ${../../nix/nns-system/okc-broadcast.sh} ${../../nix/nns-system/okc-am.sh}
   touch "$out"
 ''

@@ -14,6 +14,23 @@ let
     export AM=/system/bin/am
     exec ${cfg.package}/bin/okc-gpg "$@"
   '';
+  broadcastHelper = pkgs.writeShellScript "nns-okc-broadcast" (builtins.readFile ./okc-broadcast.sh);
+  broadcastService = pkgs.writeShellScript "nns-okc-broadcast-service" ''
+    set -eu
+    fail() { printf 'nns-okc-broadcast: %s\n' "$*" >&2; exit 1; }
+    directory=${lib.escapeShellArg socketDirectory}
+    socket=${lib.escapeShellArg cfg.broadcastSocket}
+    attempt=0
+    while [ ! -e "$directory" ]; do
+      [ "$attempt" -lt 100 ] || fail 'socket directory was not created'
+      attempt=$((attempt + 1))
+      sleep 0.1
+    done
+    [ ! -L "$directory" ] || fail 'socket directory is a symlink'
+    [ "$(${pkgs.coreutils}/bin/stat -c %u:%g "$directory")" = 0:0 ] || fail 'socket directory is not root-owned'
+    [ "$(${pkgs.coreutils}/bin/stat -c %a "$directory")" = 711 ] || fail 'socket directory must have mode 0711'
+    exec ${pkgs.socat}/bin/socat UNIX-LISTEN:"$socket",fork,mode=0666,unlink-early EXEC:${broadcastHelper}
+  '';
   profilePackage = pkgs.runCommand "okc-agents-profile" { } ''
     mkdir -p "$out/bin"
     ln -s ${cfg.package}/bin/okc-ssh-agent "$out/bin/okc-ssh-agent"
@@ -108,6 +125,15 @@ in
       default = true;
       description = "Add the explicit okc-gpg command, without replacing gpg.";
     };
+    broadcastSocket = lib.mkOption {
+      type = lib.types.str;
+      default = "${builtins.dirOf config.services.okcAgents.socketPath}/broadcast.sock";
+      defaultText = lib.literalExpression ''"''${dirOf config.services.okcAgents.socketPath}/broadcast.sock"'';
+      description = ''
+        Socket of the root broadcast helper, inside the same root-owned
+        directory as the agent socket. Consumers connect with mode 0666.
+      '';
+    };
   };
   config = lib.mkIf cfg.enable {
     assertions = [
@@ -126,6 +152,17 @@ in
           && builtins.dirOf socketDirectory == account.home;
         message = "services.okcAgents.socketPath must be canonical and in a dedicated directory directly below the consumer home";
       }
+      {
+        assertion =
+          lib.hasPrefix "/" cfg.broadcastSocket
+          && !(lib.hasInfix "\n" cfg.broadcastSocket)
+          && !(lib.hasInfix "\r" cfg.broadcastSocket)
+          && builtins.all (part: part != "" && part != "." && part != "..") (
+            lib.drop 1 (lib.splitString "/" cfg.broadcastSocket)
+          )
+          && builtins.dirOf cfg.broadcastSocket == socketDirectory;
+        message = "services.okcAgents.broadcastSocket must be canonical and in the same dedicated directory as socketPath";
+      }
     ];
     system.services.okc-ssh-agent = {
       nns = {
@@ -134,6 +171,13 @@ in
       };
       process.argv = [ agent ];
       process.environment.AM = "/system/bin/am";
+    };
+    system.services.okc-broadcast = {
+      nns = {
+        type = "longrun";
+        startAt = "unlock";
+      };
+      process.argv = [ broadcastService ];
     };
     environment.profiles.${cfg.profile} = {
       packages = [ profilePackage ];

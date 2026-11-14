@@ -60,6 +60,10 @@ The wrapper stops its child on termination, startup failure, and socket timeout.
 
 Use a separate service instance for each Android application domain. This module declares one consumer. A socket in NoD's private storage is not a shared socket for Termux and Emacs.
 
+## Broadcast transport
+
+The GPG client starts the companion with an Android broadcast. The NNS launcher maps only the consumer UID, so `/system/bin/am` cannot reach the zygote socket from an application UID. The client wrapper therefore sets `AM` to a shim. The shim sends one request to the root broadcast helper over `broadcast.sock` in the same directory. The helper builds the intent itself. It accepts only the two OpenKeychain proxy receivers and the `--ei`, `--esa`, `--es`, and `-a` options. It forces user 0. It rejects any other receiver, flag, or positional argument.
+
 ## Key setup
 
 1. Install OpenKeychain and the companion fork.

@@ -15,6 +15,15 @@ let
   inherit (lib) map mkEnableOption mkForce mkIf mkOption types;
   cfg = config.nns;
 
+  # The launcher maps only the consumer uid, so Android shell commands
+  # cannot reach the zygote socket from an application uid. Route the
+  # broadcast through the root helper instead.
+  okcAm = pkgs.writeShellScriptBin "okc-am" ''
+    export OKC_SOCAT=${pkgs.socat}/bin/socat
+    export OKC_BASE64=${pkgs.coreutils}/bin/base64
+    exec ${pkgs.bash}/bin/bash ${./nns-system/okc-am.sh} "$@"
+  '';
+
   installDir = config.build.installationDir;
   generationProfile = "/nix/var/nix/profiles/per-user/${config.user.userName}/nix-on-droid";
 
@@ -262,7 +271,14 @@ in
             '';
           }) else package) packages
         ++ lib.optional (cfg.okcGpgPackage != null) (pkgs.writeShellScriptBin "okc-gpg" ''
-          export AM=/system/bin/am
+          export AM=${
+            if cfg.okcBroadcastSocket == null then
+              "/system/bin/am"
+            else
+              "${okcAm}/bin/okc-am"
+          }
+          ${lib.optionalString (cfg.okcBroadcastSocket != null)
+            "export OKC_BROADCAST_SOCKET=${lib.escapeShellArg cfg.okcBroadcastSocket}"}
           exec ${cfg.okcGpgPackage}/bin/okc-gpg "$@"
         '');
     };
@@ -293,6 +309,17 @@ in
         description = ''
           OpenKeychain GPG client to add to the app environment as okc-gpg.
           The wrapper sets AM=/system/bin/am for the broadcast transport.
+        '';
+      };
+      okcBroadcastSocket = mkOption {
+        type = types.nullOr (types.addCheck types.str (path:
+          lib.hasPrefix "/" path && !(lib.hasInfix "\n" path) && !(lib.hasInfix "\r" path)
+        ));
+        default = null;
+        description = ''
+          Socket of the NNS root broadcast helper. When set, okc-gpg sends
+          its broadcast through that helper instead of the Android shell
+          command, which the launcher namespace cannot run.
         '';
       };
     };

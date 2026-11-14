@@ -51,7 +51,7 @@ let
       [ "$(${pkgs.coreutils}/bin/readlink "$home_fd")" = "$home" ] || fail 'consumer home is not canonical'
       [ "$(${pkgs.coreutils}/bin/stat -L -c %u:%g "$home_fd")" = ${lib.escapeShellArg "${toString account.uid}:${toString account.gid}"} ] || fail 'consumer UID/GID changed'
       home_permissions=$(${pkgs.coreutils}/bin/stat -L -c %a "$home_fd")
-      [ "$((8#$home_permissions & 022))" = 0 ] || fail 'consumer home must not grant group or other write access'
+      [ "$((8#$home_permissions & 002))" = 0 ] || fail 'consumer home must not grant write access to other identities'
       directory_name=${lib.escapeShellArg (builtins.baseNameOf socketDirectory)}
       target="$home_fd/$directory_name"
       [ ! -L "$target" ] || fail 'socket directory is a symlink'

@@ -55,13 +55,14 @@ with tempfile.TemporaryDirectory() as directory:
             process.kill()
             process.wait()
 
-    # Only group or other write is refused; traversal is allowed because
-    # Android app homes are commonly 0711.
-    home.chmod(0o770)
+    # Only other-identity write is refused. Group write belongs to the
+    # consumer's own group, which the UID/GID check pins, and traversal is
+    # required because Android app homes are commonly 0711 or 0771.
+    home.chmod(0o707)
     process = execute()
     assert process.wait(timeout=5) != 0
 
-    home.chmod(0o711)
+    home.chmod(0o771)
     process = execute()
     try:
         deadline = time.monotonic() + 5

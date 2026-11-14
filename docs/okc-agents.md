@@ -50,7 +50,7 @@ Activate NNS before activating the NoD consumer. The NNS environment profile con
 
 ## Socket ownership
 
-The service starts after Android user 0 unlocks. Its socket directory must be directly below the consumer home. NNS creates that directory as root with mode 0711. The socket has mode 0666, so the Android consumer can connect. The consumer home must not grant group or other write access; Android app homes are commonly 0711, which is accepted because it grants only traversal.
+The service starts after Android user 0 unlocks. Its socket directory must be directly below the consumer home. NNS creates that directory as root with mode 0711. The socket has mode 0666, so the Android consumer can connect. The consumer home must not grant write access to other identities. Group write is accepted because the service pins the home to the consumer's own UID and GID, and Android app homes are commonly 0711 or 0771.
 
 The root-owned directory prevents the consumer from substituting a symlink during privileged socket cleanup or mode changes. The service pins directory descriptors before starting the agent. It rejects symlinks, non-socket files, writable socket directories, UID drift, and non-canonical paths. It does not recursively change the consumer home's ownership.
 

@@ -55,9 +55,23 @@ with tempfile.TemporaryDirectory() as directory:
             process.kill()
             process.wait()
 
-    home.chmod(0o755)
+    # Only group or other write is refused; traversal is allowed because
+    # Android app homes are commonly 0711.
+    home.chmod(0o770)
     process = execute()
     assert process.wait(timeout=5) != 0
+
+    home.chmod(0o711)
+    process = execute()
+    try:
+        deadline = time.monotonic() + 5
+        while not endpoint.exists():
+            assert process.poll() is None, process.communicate()
+            assert time.monotonic() < deadline, "Socket did not appear"
+            time.sleep(0.02)
+    finally:
+        process.send_signal(signal.SIGTERM)
+        assert process.wait(timeout=5) == 0
     home.chmod(0o700)
 
     # Refuse writable administrative contents before touching the socket.

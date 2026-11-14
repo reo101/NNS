@@ -50,7 +50,7 @@ Activate NNS before activating the NoD consumer. The NNS environment profile con
 
 ## Socket ownership
 
-The service starts after Android user 0 unlocks. Its socket directory must be directly below the consumer home. NNS creates that directory as root with mode 0711. The socket has mode 0666, so the Android consumer can connect. The consumer home's permissions restrict access to the directory.
+The service starts after Android user 0 unlocks. Its socket directory must be directly below the consumer home. NNS creates that directory as root with mode 0711. The socket has mode 0666, so the Android consumer can connect. The consumer home must not grant group or other write access; Android app homes are commonly 0711, which is accepted because it grants only traversal.
 
 The root-owned directory prevents the consumer from substituting a symlink during privileged socket cleanup or mode changes. The service pins directory descriptors before starting the agent. It rejects symlinks, non-socket files, writable socket directories, UID drift, and non-canonical paths. It does not recursively change the consumer home's ownership.
 
@@ -58,7 +58,7 @@ If an older experimental service created an app-owned `.okc` directory, this ser
 
 The wrapper stops its child on termination, startup failure, and socket timeout. It removes its socket after exit. The supervisor receives the child's exit status.
 
-Use a separate service instance for each Android application domain. This module declares one consumer. A socket in NoD's private storage is not a shared socket for Termux and Emacs.
+Declare one instance per Android application domain under `services.okcAgents.instances`. Each instance names its own account, socket directory, and profile. Instances never share a profile or an account, because a profile carries one `okc-gpg` wrapper and one `SSH_AUTH_SOCK` value. A socket in one app's private storage is not a shared socket for another app.
 
 ## Broadcast transport
 

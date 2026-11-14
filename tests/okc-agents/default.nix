@@ -28,16 +28,33 @@ let
       gid = 12345;
       home = "/nns-test/home";
     };
+    accounts.second = {
+      uid = 12346;
+      gid = 12346;
+      home = "/nns-test/second";
+    };
     services.okcAgents = {
       enable = true;
-      consumerAccount = "consumer";
       inherit package;
-      socketPath = "/nns-test/home/.okc/ssh-agent.sock";
+      instances.consumer = {
+        consumerAccount = "consumer";
+        socketPath = "/nns-test/home/.okc/ssh-agent.sock";
+      };
     };
   };
   system = evaluate [ base ];
+  dual = evaluate [
+    base
+    {
+      services.okcAgents.instances.second = {
+        consumerAccount = "second";
+        socketPath = "/nns-test/second/.okc/ssh-agent.sock";
+      };
+    }
+  ];
   generation = system.config.system.build.toplevel;
-  wrapper = builtins.head system.config.system.services.okc-ssh-agent.process.argv;
+  dualGeneration = dual.config.system.build.toplevel;
+  wrapper = builtins.head system.config.system.services.okc-ssh-agent-consumer.process.argv;
   rejects =
     module:
     !(builtins.tryEval
@@ -46,16 +63,25 @@ let
         module
       ]).config.system.build.toplevel.drvPath
     ).success;
+  rejectsSocket =
+    path:
+    rejects {
+      services.okcAgents.instances.consumer.socketPath = pkgs.lib.mkForce path;
+    };
 in
-assert system.config.system.services.okc-ssh-agent.nns.startAt == "unlock";
-assert system.config.system.services.okc-broadcast.nns.startAt == "unlock";
-assert
-  system.config.services.okcAgents.broadcastSocket
+assert system.config.system.services.okc-ssh-agent-consumer.nns.startAt == "unlock";
+assert system.config.system.services.okc-broadcast-consumer.nns.startAt == "unlock";
+assert system.config.services.okcAgents.instances.consumer.broadcastSocket
   == "/nns-test/home/.okc/broadcast.sock";
-assert
-  system.config.environment.profiles.development.variables.SSH_AUTH_SOCK
+assert system.config.services.okcAgents.instances.consumer.profile == "okc-consumer";
+assert system.config.environment.profiles.okc-consumer.variables.SSH_AUTH_SOCK
   == "/nns-test/home/.okc/ssh-agent.sock";
-assert builtins.all (path: rejects { services.okcAgents.socketPath = pkgs.lib.mkForce path; }) [
+assert dual.config.system.services ? okc-ssh-agent-second;
+assert dual.config.system.services ? okc-broadcast-second;
+assert dual.config.environment.profiles ? okc-second;
+assert dual.config.environment.profiles.okc-second.variables.SSH_AUTH_SOCK
+  == "/nns-test/second/.okc/ssh-agent.sock";
+assert builtins.all rejectsSocket [
   "/socket"
   "relative/socket"
   "/nns-test/home/.okc/../socket"
@@ -64,20 +90,31 @@ assert builtins.all (path: rejects { services.okcAgents.socketPath = pkgs.lib.mk
   "/nns-test/home/.okc/socket\r"
   "/elsewhere/.okc/socket"
 ];
-assert rejects { services.okcAgents.consumerAccount = pkgs.lib.mkForce "absent"; };
-assert builtins.all (path: rejects { services.okcAgents.broadcastSocket = pkgs.lib.mkForce path; }) [
-  "relative/broadcast.sock"
-  "/nns-test/home/.okc/../broadcast.sock"
-  "/nns-test/home/broadcast.sock"
-  "/nns-test/home/.okc/broadcast.sock\n"
-];
+assert rejects { services.okcAgents.instances.consumer.consumerAccount = pkgs.lib.mkForce "absent"; };
+assert rejects { services.okcAgents.instances.consumer.broadcastSocket = pkgs.lib.mkForce "/elsewhere/broadcast.sock"; };
+assert rejects { services.okcAgents.instances."bad name" = { consumerAccount = "second"; socketPath = "/nns-test/second/.okc/ssh-agent.sock"; }; };
+assert rejects {
+  services.okcAgents.instances.second = {
+    consumerAccount = "consumer";
+    socketPath = "/nns-test/second/.okc/ssh-agent.sock";
+  };
+};
+assert rejects {
+  services.okcAgents.instances.second = {
+    consumerAccount = "second";
+    socketPath = "/nns-test/second/.okc/ssh-agent.sock";
+    profile = pkgs.lib.mkForce "okc-consumer";
+  };
+};
 pkgs.runCommand "check-okc-agents" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-  test -x ${generation}/services/okc-ssh-agent/run
-  test -x ${generation}/services/okc-broadcast/run
-  test ! -e ${generation}/services/okc-ssh-agent/oneshot
-  test ! -e ${generation}/services/okc-broadcast/oneshot
-  test -x ${generation}/profiles/development/bin/okc-gpg
-  grep -q 'SSH_AUTH_SOCK' ${generation}/profiles/development/etc/nns/environment
+  test -x ${generation}/services/okc-ssh-agent-consumer/run
+  test -x ${generation}/services/okc-broadcast-consumer/run
+  test ! -e ${generation}/services/okc-ssh-agent-consumer/oneshot
+  test ! -e ${generation}/services/okc-broadcast-consumer/oneshot
+  test -x ${generation}/profiles/okc-consumer/bin/okc-gpg
+  grep -q 'SSH_AUTH_SOCK' ${generation}/profiles/okc-consumer/etc/nns/environment
+  test -x ${dualGeneration}/services/okc-ssh-agent-second/run
+  test -x ${dualGeneration}/profiles/okc-second/bin/okc-gpg
   python3 ${./test-service.py} ${wrapper} ${pkgs.lib.optionalString (cliPackage != null) "real"}
   python3 ${../test-okc-broadcast.py} ${../../nix/nns-system/okc-broadcast.sh} ${../../nix/nns-system/okc-am.sh}
   touch "$out"

@@ -440,6 +440,7 @@ let
 in
 {
   _class = "nns";
+  imports = [ ./agenix.nix ];
   options = {
     assertions = mkOption {
       type = types.listOf types.unspecified;

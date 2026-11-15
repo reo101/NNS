@@ -214,6 +214,43 @@ inputs.flake-parts.lib.mkFlake { inherit inputs; } (
           nns-system =
             assert import ./tests/test-nns-system.nix { inherit pkgs; };
             pkgs.runCommand "check-nns-system" { } "touch $out";
+          nns-agenix =
+            assert import ./tests/test-nns-agenix.nix { inherit pkgs; };
+            pkgs.runCommand "check-nns-agenix" { } "touch $out";
+          nns-agenix-keypair =
+            let
+              # Reproducible test keypair. The input is a plain seed string, not
+              # a key: the private scalar is sha256(seed), and the Ed25519 key
+              # pair is derived from it, so every build produces the same keys.
+              keymaker = pkgs.runCommand "nns-agenix-test-keypair" {
+                nativeBuildInputs = [
+                  pkgs.coreutils
+                  pkgs.gnused
+                  pkgs.openssl
+                ];
+              } ''
+                set -eu
+                hex=$(printf %s 'nns-agenix-test-seed' | sha256sum | cut -d' ' -f1)
+                esc=$(printf %s "$hex" | sed 's/../\\x&/g')
+                # PKCS#8 DER for an Ed25519 key: fixed prefix, then the seed.
+                { printf '\x30\x2e\x02\x01\x00\x30\x05\x06\x03\x2b\x65\x70\x04\x22\x04\x20'; printf '%b' "$esc"; } > key.der
+                openssl pkey -inform DER -in key.der -outform PEM -out identity.pem
+                openssl pkey -inform DER -in key.der -pubout -outform DER -out pub.der
+                # OpenSSH wire format: length-prefixed algorithm name, then key.
+                { printf '\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20'; tail -c 32 pub.der; } > pub.wire
+                printf 'ssh-ed25519 %s\n' "$(base64 -w0 pub.wire)" > recipient.txt
+                mkdir -p $out
+                cp identity.pem recipient.txt $out/
+              '';
+            in
+            pkgs.runCommand "check-nns-agenix-keypair" {
+              nativeBuildInputs = [ pkgs.age ];
+            } ''
+              printf 'AGENIX_PROBE_OK' | age -r "$(cat ${keymaker}/recipient.txt)" -o ciphertext.age
+              age --decrypt --identity ${keymaker}/identity.pem ciphertext.age > plaintext.txt
+              test "$(cat plaintext.txt)" = "AGENIX_PROBE_OK"
+              touch $out
+            '';
           nns-generation = ((import ./nix/nns-system.nix { nixpkgs = inputs.nixpkgs; }) {
             inherit pkgs system;
             modules = [{

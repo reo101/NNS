@@ -33,12 +33,15 @@ imports = [ (inputs.nns + "/nix/nns-system/okc-agents.nix") ];
 services.okcAgents = {
   enable = true;
   package = inputs.okc-agents.packages.aarch64-linux.okc-agents;
-  consumerAccount = "nix-on-droid";
-  socketPath = "/data/data/com.termux.nix/files/home/.okc/ssh-agent.sock";
+  instances.nix-on-droid = {
+    consumerAccount = "nix-on-droid";
+    socketPath = "/data/data/com.termux.nix/files/home/.okc/ssh-agent.sock";
+    profile = "development";
+  };
 };
 ```
 
-The named account must exist in `accounts`. Its UID, GID, and home must match the installed Android app. Its home must grant no group or other access, normally mode 0700. The service refuses a mismatch or a non-private home. It does not change the home's mode. A reinstall can change the UID.
+The named account must exist in `accounts`. Its UID, GID, and home must match the installed Android app. The service refuses identity changes and write access for other users. It does not change the home's mode. A reinstall can change the UID.
 
 Set the same path in the NoD configuration:
 
@@ -47,6 +50,15 @@ nns.sshAgentSocket = "/data/data/com.termux.nix/files/home/.okc/ssh-agent.sock";
 ```
 
 Activate NNS before activating the NoD consumer. The NNS environment profile contains both clients and `SSH_AUTH_SOCK`. The NoD login exports the same socket path. The module does not shadow `gpg`.
+
+If Home Manager supplies the shell environment, declare the socket there too. Disable GnuPG's SSH support so it does not replace that value:
+
+```nix
+home.sessionVariables.SSH_AUTH_SOCK = "/data/data/com.termux.nix/files/home/.okc/ssh-agent.sock";
+services.gpg-agent.enableSshSupport = false;
+```
+
+GnuPG remains available for commands that the OpenKeychain client does not support.
 
 ## Socket ownership
 
@@ -63,6 +75,8 @@ Declare one instance per Android application domain under `services.okcAgents.in
 ## Broadcast transport
 
 The GPG client starts the companion with an Android broadcast. The NNS launcher maps only the consumer UID, so `/system/bin/am` cannot reach the zygote socket from an application UID. The client wrapper therefore sets `AM` to a shim. The shim sends one request to the root broadcast helper over `broadcast.sock` in the same directory. The helper builds the intent itself. It accepts only the two OpenKeychain proxy receivers and the `--ei`, `--esa`, `--es`, and `-a` options. It forces user 0. It rejects any other receiver, flag, or positional argument.
+
+Both relay directions allow ten seconds to drain a reply after the request ends. The default socat drain is 0.5 seconds. That default can discard Android's completion message before the client reads it. The host regression includes a delayed reply over a real Unix socket.
 
 ## Key setup
 
@@ -115,4 +129,12 @@ The CLI repository contains Rust protocol tests and a fake Android broadcast tes
 
 Earlier cheetah testing returned an SSH public key and reached `Server accepts key`. The hardware-token signature and full login did not complete. GPG reached a control connection and an authorization notification. The old three-connection startup timeout was a CLI transport defect, not proof that the Android service could not start.
 
-The corrected sources were not deployed to cheetah during this repair. A real OpenKeychain sign/verify/encrypt/decrypt round-trip remains a separate interactive device test. No screenshots or automatic approval are part of these checks.
+On 2026-11-15, cheetah runs companion revision `a9a9bf01605f` and CLI revision `55fa360da7da`. The APK uses the installed certificate. Its 682 non-signature entries match a fresh build from the published source. The upgrade retains companion data.
+
+Both NoD and Emacs have separate SSH agents and root broadcast helpers. All four services run. A NoD SSH login reports UID 10578, its original HOME, and the configured OpenKeychain socket. `okc-gpg --list-config` completes through protocol 2, and `ssh-add -L` returns the configured public key. GnuPG remains a separate executable.
+
+NNS and NoD activation passed deploy-rs confirmation. NoD used the encrypted Nix evaluator. Its Taskwarrior configuration retains its original hash. Ordinary Nix resolves that configuration to an empty fallback and must not be used for this deployment.
+
+The native Emacs server was not running, so a live Emacs subprocess test remains pending. A real OpenKeychain sign/verify/encrypt/decrypt round-trip and a hardware-token SSH signature remain separate interactive tests. No screenshots or automatic approval are part of these checks.
+
+Deployment logs and build records are under `~/.local/state/nns-okc-update/`.

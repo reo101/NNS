@@ -94,6 +94,8 @@ shell does not start a second Emacs server.
 
 - [docs/nns-systems.md](docs/nns-systems.md): system generations, consumers, and deploy-rs
 - [docs/build-isolation.md](docs/build-isolation.md): current build risks and deferred designs
+- [docs/okc-agents.md](docs/okc-agents.md): OpenKeychain SSH/GPG agents, NNS service wiring, and device findings
+- [docs/android-apps-scope.md](docs/android-apps-scope.md): Nixup research and the Android app/settings scope
 - [benchmarks/storage-backends](benchmarks/storage-backends/README.md): measured Btrfs backing cost and durability, and why directory mode remains
 
 - [module/README.md](module/README.md) — mechanism, device constraints,
@@ -101,3 +103,8 @@ shell does not start a second Emacs server.
 - [kernel/README.md](kernel/README.md) — build, patches, config rationale
 - [module/src/DNS.md](module/src/DNS.md) — DNS bridge and ioctl shim
 - [tests/android/README.md](tests/android/README.md) — VM security test
+
+## License
+
+NNS is licensed under the GNU General Public License, version 2
+(GPL-2.0-only). See [LICENSE](LICENSE).

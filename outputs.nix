@@ -214,6 +214,15 @@ inputs.flake-parts.lib.mkFlake { inherit inputs; } (
           nns-system =
             assert import ./tests/test-nns-system.nix { inherit pkgs; };
             pkgs.runCommand "check-nns-system" { } "touch $out";
+          nns-android =
+            assert import ./tests/test-nns-android.nix { inherit pkgs; };
+            pkgs.runCommand "check-nns-android" { } "touch $out";
+          nns-android-apply = pkgs.runCommand "check-nns-android-apply" {
+            nativeBuildInputs = [ pkgs.python3 ];
+          } ''
+            python3 ${./tests/test-android-apply.py} ${./nix/nns-system/android_apply.py}
+            touch $out
+          '';
           nns-generation = ((import ./nix/nns-system.nix { nixpkgs = inputs.nixpkgs; }) {
             inherit pkgs system;
             modules = [{

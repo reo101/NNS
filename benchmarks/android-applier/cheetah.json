@@ -1,0 +1,47 @@
+{
+  "driver_python_version": "3.14.7",
+  "fixture_shell": "/system/bin/sh",
+  "platform": "Linux-6.1.162-aarch64-with-glibc2.42",
+  "programs": {
+    "python": "/data/local/tmp/nns-applier-measure.ozwh72/python-applier",
+    "zig": "/data/local/tmp/nns-applier-measure.ozwh72/android-apply-aarch64"
+  },
+  "python_safe_path": false,
+  "real_settings": true,
+  "rss_timer": "/system/bin/time",
+  "scenarios": {
+    "empty-plan": {
+      "python": {
+        "peak_rss_kib_median": 19644,
+        "rss_runs": 5,
+        "runs": 20,
+        "wall_ms_median": 86.966,
+        "wall_ms_p95": 99.157
+      },
+      "zig": {
+        "peak_rss_kib_median": 3560,
+        "rss_runs": 5,
+        "runs": 20,
+        "wall_ms_median": 1.983,
+        "wall_ms_p95": 2.591
+      }
+    },
+    "raw-settings-plan-20": {
+      "python": {
+        "peak_rss_kib_median": 19792,
+        "rss_runs": 5,
+        "runs": 20,
+        "wall_ms_median": 978.965,
+        "wall_ms_p95": 1063.975
+      },
+      "zig": {
+        "peak_rss_kib_median": 4888,
+        "rss_runs": 5,
+        "runs": 20,
+        "wall_ms_median": 794.943,
+        "wall_ms_p95": 881.151
+      }
+    }
+  },
+  "warmup": 3
+}

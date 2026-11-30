@@ -180,6 +180,8 @@ inputs.flake-parts.lib.mkFlake { inherit inputs; } (
           emacs-integration = emacs;
         } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           nix-enter-host = hostLauncher;
+          nns-android-apply-python = pkgs.callPackage ./nix/nns-system/android-applier.nix { };
+          nns-android-apply-zig = pkgs.callPackage ./nix/nns-system/android-applier-zig.nix { };
           test-userns = usernsTest;
           test-emacs = emacsTest;
           test-nns-activation = activationTest;

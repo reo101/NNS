@@ -180,7 +180,7 @@ sys.exit(1)
 
 def run(applier, args, env):
     result = subprocess.run(
-        [sys.executable, str(applier), *args],
+        ([sys.executable, str(applier)] if str(applier).endswith(".py") else [str(applier)]) + args,
         capture_output=True,
         text=True,
         env=env,

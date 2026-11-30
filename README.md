@@ -97,6 +97,7 @@ shell does not start a second Emacs server.
 - [docs/okc-agents.md](docs/okc-agents.md): OpenKeychain SSH/GPG agents, NNS service wiring, and device findings
 - [docs/android-apps-scope.md](docs/android-apps-scope.md): Nixup research and the Android app/settings scope
 - [benchmarks/storage-backends](benchmarks/storage-backends/README.md): measured Btrfs backing cost and durability, and why directory mode remains
+- [benchmarks/android-applier](benchmarks/android-applier/README.md): Zig port, behavior checks, and Python comparison on the host and cheetah
 
 - [module/README.md](module/README.md) — mechanism, device constraints,
   sessions & supervised services (in progress)

@@ -180,8 +180,8 @@ inputs.flake-parts.lib.mkFlake { inherit inputs; } (
           emacs-integration = emacs;
         } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           nix-enter-host = hostLauncher;
-          nns-android-apply-python = pkgs.callPackage ./nix/nns-system/android-applier.nix { };
-          nns-android-apply-zig = pkgs.callPackage ./nix/nns-system/android-applier-zig.nix { };
+          nns-android-apply = pkgs.callPackage ./nix/nns-system/android-applier.nix { };
+          nns-android-apply-python = pkgs.callPackage ./benchmarks/android-applier/python-reference.nix { };
           test-userns = usernsTest;
           test-emacs = emacsTest;
           test-nns-activation = activationTest;
@@ -220,10 +220,17 @@ inputs.flake-parts.lib.mkFlake { inherit inputs; } (
             assert import ./tests/test-nns-android.nix { inherit pkgs; };
             pkgs.runCommand "check-nns-android" { } "touch $out";
           nns-android-apply = pkgs.runCommand "check-nns-android-apply" {
-            nativeBuildInputs = [ pkgs.python3 ];
+            nativeBuildInputs = [ pkgs.python3 pkgs.zig ];
+            applier = pkgs.callPackage ./nix/nns-system/android-applier.nix { };
           } ''
-            python3 ${./tests/test-android-apply.py} ${./nix/nns-system/android_apply.py}
-            touch $out
+            export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-cache"
+            zig test ${./nix/nns-system/android_apply.zig} -O ReleaseSafe
+            python3 ${./tests/test-android-apply.py} "$applier/bin/nns-android-apply"
+            cp ${./tests/test-android-apply.py} test-android-apply.py
+            cp ${./tests/test-android-apply-parity.py} test-android-apply-parity.py
+            python3 test-android-apply-parity.py \
+              ${./benchmarks/android-applier/android_apply.py} "$applier/bin/nns-android-apply"
+            touch "$out"
           '';
           nns-generation = ((import ./nix/nns-system.nix { nixpkgs = inputs.nixpkgs; }) {
             inherit pkgs system;

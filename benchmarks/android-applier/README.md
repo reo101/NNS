@@ -1,12 +1,15 @@
 # Android applier: Python and Zig
 
-The Zig implementation is a measurement prototype. Build either implementation
-with these package outputs. The configured `android-apply` service uses Python.
+The NNS `android-apply` service uses the Zig executable. The Python version is
+available for comparison and journal compatibility tests.
 
 ```sh
+nix build .#nns-android-apply
 nix build .#nns-android-apply-python
-nix build .#nns-android-apply-zig
 ```
+
+The service uses the existing profile schema and state directory. No journal
+conversion is needed when switching from Python.
 
 ## What the applier does
 
@@ -190,6 +193,5 @@ JSON output.
 
 The main gains are removal of the interpreter dependency, lower memory use, and
 lower fixed startup cost. The port does not remove Android subprocess costs.
-A separate change to the Python package's import path could recover part of its
-startup cost without a language change. The Zig prototype is useful for further
-device apply/restore testing before selecting it as the default implementation.
+The phone benchmark tested planning. The host tests exercised settings writes
+and journal restoration.

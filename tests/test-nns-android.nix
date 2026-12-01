@@ -35,7 +35,14 @@ assert
 assert valid.config.system.build.android.profile.android.settings.display.darkMode == true;
 assert
   valid.config.system.build.android.profile.android.settings.raw.system.screen_off_timeout == 60000;
-assert valid.config.system.services.android-apply.process.argv != [ ];
+assert valid.config.system.services.android-apply.process.argv == [
+  "${pkgs.callPackage ../nix/nns-system/android-applier.nix { }}/bin/nns-android-apply"
+  "apply"
+  "--profile"
+  "${valid.config.system.build.android.profileFile}"
+  "--state"
+  "${valid.config.system.stateDirectory}/android"
+];
 assert rejects { android.apps."bad name".permissions.camera = true; };
 assert rejects {
   android.apps."a.b".defaultFor = [ "home" ];

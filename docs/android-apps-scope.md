@@ -7,7 +7,9 @@ Nixup is GPL-3.0. NNS is GPL-2.0-only (see `LICENSE`). GPLv3 code cannot be copi
 
 ## Current implementation
 
-The first slice is in `nix/nns-system/android.nix` and `nix/nns-system/android_apply.py`. It runs as the `android-apply` oneshot service at unlock.
+The Nix module is in `nix/nns-system/android.nix`. It runs the native applier
+in `nix/nns-system/android_apply.zig` as the `android-apply` oneshot service
+at unlock.
 
 | Implemented | Not implemented |
 | --- | --- |

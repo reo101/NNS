@@ -22,9 +22,9 @@
  #ifdef CONFIG_KSU_SUSFS
  #include <linux/susfs_def.h>
  #endif
-@@ -1916,6 +1918,110 @@
- 				void *envp, int *flags);
- #endif
+@@ -1923,6 +1925,110 @@
+ #endif // #ifndef KSU_NO_PREINIT
+ #endif // #ifdef CONFIG_KSU_SUSFS
  
 +/*
 + * Exec-time seccomp bypass allowlist. Android installs a zygote seccomp
@@ -133,7 +133,7 @@
  static int do_execveat_common(int fd, struct filename *filename,
  			      struct user_arg_ptr argv,
  			      struct user_arg_ptr envp,
-@@ -1927,6 +2033,21 @@
+@@ -1941,6 +2047,21 @@
  	if (IS_ERR(filename))
  		return PTR_ERR(filename);
  

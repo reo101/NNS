@@ -30,15 +30,12 @@ The test filesystem was unlabeled. These results do not validate ordinary-app ac
 
 ## Root implementation
 
-The current integration targets **SukiSU Ultra's official `builtin` branch**,
-revision `b20dee702035af09cb2ecb5f35443bbc1747f3e6`. It replaces xxKSU; the two
-implementations are not stacked. The build identity is pinned to
-`v4.2.0-b20dee70@builtin-nns` / `40900`, without Makefile network or Git probes.
-The installed SukiSU 4.1.3 manager's signing certificate was verified against
-the trusted SukiSU certificate in this source. The Nix-built image booted on
-slot A and that manager reported Working/GKI, driver 40900 and SuSFS 2.3.0.
-It also reported its 40796/40900 version mismatch; matching manager 4.2.0 is
-recommended. All 15,424 exported symbol CRCs matched the working xxKSU build.
+The current integration targets **SukiSU Nova's official `builtin` branch**,
+revision `4bec532dd447e2852aa8932afa768255350c103a` (v3.0.0), paired with
+SuSFS `v2.4.0` (`a660a45bb3c41394d62a91b505e003f0ee6c59f5`). The build
+identity is pinned to `v3.0.0-4bec532d@builtin-nns` / `35000`, without
+Makefile network or Git probes. Manager package: `com.sukisu.nova`
+(`SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk`).
 
 KPM is left disabled, matching the source's default. This package does not
 include the separate KernelPatch/KPM integration.
@@ -52,13 +49,11 @@ directory or its toolchains.
 Only local adjustments live in `patches/`:
 
 - `sukisu-version.patch`: remove build-time network/Git version discovery.
-- `susfs-compat.patch`: adapt the **fetched upstream patch**, rather than vendor
-  its entire contents. Account for ACK's extra namespace header; omit the
-  obsolete Google-uname hunk; use the `fs/exec.c` hook from SuSFS revision
-  `4fc9c1898ea66f51847cdbc0d1473ea4ef525a70`, matching SukiSU builtin's sucompat
-  API. The rest of SuSFS remains at the current pinned revision, including its
-  mount-race fix.
-- `susfs-newuname.patch`, `susfs-taskmmu.patch`: the small ACK 6.1.162 API ports.
+- `nns-seccomp-bypass.patch`: exec-time seccomp bypass allowlist (`/proc/sys/kernel/seccomp_bypass_paths`).
+- `libbpf-strchr-const.patch`: C23 const-correctness fix for host `libbpf` under GCC 16.
+
+Upstream SuSFS `v2.4.0` applies cleanly to ACK `6.1.162` without extra
+compatibility patches.
 
 Patch application fails on rejects. The old xxKSU de-inlining and manual-LSM
 hook patches are not used for SukiSU.

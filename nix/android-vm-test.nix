@@ -13,8 +13,8 @@ let
     tar --hard-dereference -czf "$out/store.tar.gz" -T ${closure}/store-paths
     cp ${closure}/registration "$out/registration"
   '';
-  ksud = pkgs.runCommand "nns-test-ksud" { nativeBuildInputs = [ pkgs.unzip ]; } ''
-    unzip -p ${sources.sukisuManager} lib/x86_64/libksud.so > "$out"
+  ksud = pkgs.runCommand "nns-test-ksud" { } ''
+    cp ${sources.ksudX86_64} "$out"
     chmod +x "$out"
   '';
   apk = pkgs.callPackage ./android-test-apk.nix { inherit androidSdk; };

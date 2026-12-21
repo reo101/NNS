@@ -65,10 +65,7 @@ stdenv.mkDerivation {
 
     cp .inputs/susfs/kernel_patches/fs/susfs.c fs/
     cp .inputs/susfs/kernel_patches/include/linux/susfs{,_def}.h include/linux/
-    (cd .inputs/susfs; patch -p1 --fuzz=0 < ${./patches/susfs-compat.patch})
     patch -p1 < .inputs/susfs/kernel_patches/50_add_susfs_in_gki-android14-6.1.patch
-    patch -p1 < ${./patches/susfs-newuname.patch}
-    patch -p1 < ${./patches/susfs-taskmmu.patch}
     patch -p1 < ${./patches/nns-seccomp-bypass.patch}
     patch -p1 < ${./patches/libbpf-strchr-const.patch}
     test -z "$(find . -name '*.rej' -print -quit)"
@@ -111,11 +108,11 @@ stdenv.mkDerivation {
   '';
   buildPhase = ''
     runHook preBuild
-    # Generate SELinux's private headers before validating the root integration.
+    # Generate UAPI headers (for SukiSU preinit runner) and SELinux's private headers.
+    make -j"$NIX_BUILD_CORES" "''${flags[@]}" V=1 headers
     make -j"$NIX_BUILD_CORES" "''${flags[@]}" V=1 security/selinux/
-    make -j"$NIX_BUILD_CORES" "''${flags[@]}" V=1 drivers/kernelsu/ksu.o
+    make -j"$NIX_BUILD_CORES" "''${flags[@]}" V=1 drivers/kernelsu/
     make -j"$NIX_BUILD_CORES" "''${flags[@]}" V=1 Image
-    sccache --show-stats
     runHook postBuild
   '';
   doCheck = true;
@@ -134,7 +131,7 @@ stdenv.mkDerivation {
     runHook postInstall
   '';
   meta = {
-    description = "Cheetah ACK kernel with SukiSU Ultra, SuSFS, USER_NS and USB HID"
+    description = "Cheetah ACK kernel with SukiSU Nova, SuSFS, USER_NS and USB HID"
       + lib.optionalString enableBtrfs " and built-in Btrfs";
     platforms = [ "x86_64-linux" ];
     license = lib.licenses.gpl2Only;

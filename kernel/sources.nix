@@ -19,18 +19,23 @@ in
     hash = "sha256-iE7mfWR9d+WHQMHmRWSeKa6eim/ofBN2vg86MPPMmrM=";
   };
   sukisu = fetch {
-    name = "nns-sukisu-builtin.tar.gz";
-    url = "https://github.com/SukiSU-Ultra/SukiSU-Ultra/archive/b20dee702035af09cb2ecb5f35443bbc1747f3e6.tar.gz";
-    hash = "sha256-lyiNrw9IEtObfyW+QT6pP/69c0teLKsu0MbQ6OobmQ0=";
+    name = "nns-sukisu-nova-builtin.tar.gz";
+    url = "https://github.com/SukiSU-Nova/SukiSU-Nova/archive/4bec532dd447e2852aa8932afa768255350c103a.tar.gz";
+    hash = "sha256-r8TJvGIX0iQ1Uwcjp8JlDCBu2QAhv/lbDVSJznnPQ5U=";
   };
   sukisuManager = fetch {
-    name = "SukiSU-v4.2.0.apk";
-    url = "https://github.com/SukiSU-Ultra/SukiSU-Ultra/releases/download/v4.2.0/SukiSU_v4.2.0_40900-release.apk";
-    hash = "sha256-TKmBDmNV+/8Lvkv1zhWYCOZKQNhZh6EYlAMM2ZCmvfM=";
+    name = "SukiSU-Nova-v3.0.0-arm64-v8a.apk";
+    url = "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/SukiSU_Nova_v3.0.0_35000-arm64-v8a-release.apk";
+    hash = "sha256-EgKtuDWmTYs99wPaeISilm+HKMExz/sp+19I0x2BrIU=";
+  };
+  ksudX86_64 = fetch {
+    name = "ksud-x86_64-linux-android";
+    url = "https://github.com/SukiSU-Nova/SukiSU-Nova/releases/download/v3.0.0/ksud-x86_64-linux-android";
+    hash = "sha256-HLO/oHKsmUPahpajdS4Y/jGxNQdGEAyh+2d7XzM4sIM=";
   };
   susfs = fetch {
     name = "nns-susfs.tar.gz";
-    url = "https://gitlab.com/simonpunk/susfs4ksu/-/archive/273ae364c5b7c92ceb15634c9f075b6fc0501048/susfs4ksu-273ae364c5b7c92ceb15634c9f075b6fc0501048.tar.gz";
-    hash = "sha256-6stwmvnzDBwAMA73KXTvDWbTvDrx1ufAbJfz/oeqp/o=";
+    url = "https://gitlab.com/simonpunk/susfs4ksu/-/archive/a660a45bb3c41394d62a91b505e003f0ee6c59f5/susfs4ksu-a660a45bb3c41394d62a91b505e003f0ee6c59f5.tar.gz";
+    hash = "sha256-Z874ys1guqZuz+tToQJuQQ5SnVCm4maMu9sdAPZwSKg=";
   };
 }

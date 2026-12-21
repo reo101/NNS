@@ -55,8 +55,9 @@ stdenv.mkDerivation {
     grep -qx 'CONFIG_MODVERSIONS=y' out/.config
   '';
   buildPhase = ''
+    make -j"$NIX_BUILD_CORES" "''${flags[@]}" headers
     make -j"$NIX_BUILD_CORES" "''${flags[@]}" security/selinux/
-    make -j"$NIX_BUILD_CORES" "''${flags[@]}" drivers/kernelsu/ksu.o
+    make -j"$NIX_BUILD_CORES" "''${flags[@]}" drivers/kernelsu/
     make -j"$NIX_BUILD_CORES" "''${flags[@]}" bzImage
   '';
   installPhase = ''
